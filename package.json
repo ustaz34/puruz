@@ -1,6 +1,6 @@
 {
   "name": "puruz",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Türkçe metinler için mantık denetleyici: çelişkileri, çift anlamları ve kopuk adımları bulur.",
   "type": "module",
   "exports": "./src/index.js",

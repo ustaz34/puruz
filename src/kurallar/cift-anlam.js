@@ -4,8 +4,16 @@ import { bul } from '../metin.js'
 import { GUNLER, GUN, GUN_EKI, TARIH, sonraki, gunSonra, tarihYaz, buyuk } from '../takvim.js'
 
 export function* geceYarisi({ kucuk }, { bugun }) {
-  const kalip = `${BAS}(?<ad>${GUN})${GUN_EKI}\\s(?:gece(?:si)?\\s(?:saat\\s)?(?:12(?![.:]?[1-9])(?:[.:]00)?|on\\siki|00[.:]00)|gece\\syarısı)(?:'?[${HARF}]{1,3})?${SON}`
+  const kalip = `${BAS}(?:(?<ad>${GUN})${GUN_EKI}(?:\\s?akşamı)?|ayın\\s(?<no>\\d{1,2})(?:'?[${HARF}]{1,4})?|${TARIH})\\s(?:gece(?:si)?\\s(?:saat\\s)?(?:12(?![.:]?[1-9])(?:[.:]00)?|on\\siki|00[.:]00)|gece\\syarısı)(?:'?[${HARF}]{1,3})?${SON}`
   for (const b of bul(kalip, kucuk)) {
+    if (!b.g.ad) {
+      const no = Number(b.g.no ?? b.g.gun), gun = b.g.no ? `ayın ${no}. günü` : `${no} ${buyuk(b.g.ay)}`
+      yield {
+        bas: b.bas, son: b.son, baslik: 'Günün başı mı, sonu mu?', neden: 'Gece yarısı iki günün sınırıdır; "gece 12" hangi günün başı, hangisinin sonu belli değil.',
+        yorumlar: [`${gun} başlarken (00.00)`, `${gun} biterken (24.00)`], oneri: 'Bitişi 23.59 diye yaz.',
+      }
+      continue
+    }
     const g = GUNLER.indexOf(b.g.ad), t = sonraki(bugun, g), y = gunSonra(t, 1)
     yield {
       bas: b.bas, son: b.son, baslik: `${buyuk(b.g.ad)} gecesinin hangi ucu?`,
@@ -39,13 +47,13 @@ export function* haftaSonu({ kucuk }, { bugun }) {
 }
 
 export function* sonGun({ kucuk }) {
-  const kalip = `(?:${BAS}(?<ad>${GUN})(?:'?y?[ae]|\\sgününe)|${TARIH})\\s(?<k>kadar|dek)${SON}(?!\\s(?:olan|geçen))`
+  const kalip = `(?:${BAS}(?<ad>${GUN})(?:'?y?[ae]|\\sgününe)|ayın\\s(?<no>\\d{1,2})'?[sy]?[ıiuü]?n?[ae]|${TARIH})\\s(?<k>kadar|dek)${SON}(?!\\s(?:olan|geçen))`
   for (const b of bul(kalip, kucuk)) {
     // "Dahil", "akşamına", "mesai bitimi" zaten sınırı söylüyorsa sorun yok.
     if (/^\s*\(?(dahil|hariç)|^\s*\d/.test(kucuk.slice(b.son)) || /dahil|hariç/.test(kucuk.slice(b.bas, b.son + 25))) continue
     // Sayısız "14 Ocak'a kadar" gibi tarihlerde yönelme eki şart.
     if (b.g.ay && !/'?y?[ae]\s(kadar|dek)$/.test(kucuk.slice(b.bas, b.son))) continue
-    const ad = b.g.ad ?? `${b.g.gun} ${buyuk(b.g.ay)}`
+    const ad = b.g.no ? `ayın ${b.g.no}. günü` : b.g.ad ?? `${b.g.gun} ${buyuk(b.g.ay)}`
     yield {
       duzey: 'bilgi', bas: b.bas, son: b.son, baslik: 'O gün dahil mi?',
       neden: '"Kadar" sınır gününün içeride mi dışarıda mı olduğunu söylemez.',
@@ -69,7 +77,7 @@ export function* belirsizSaat({ cumleler }) {
   for (const c of cumleler) {
     if (/sabah|akşam|öğle|gece|ikindi|mesai|\d[.:]\d\d|önce|sonra|kahvaltı|yemeğ/.test(c.kucuk)) continue
     if (!/buluş|görüş|ara|gel|toplan|başla|uğra|çık|al|ol|teslim|hazır/.test(c.kucuk)) continue
-    for (const b of bul(`${BAS}saat\\s(?<n>[5-9]|beş|altı|yedi|sekiz|dokuz)'?\\s?(?:y?[dt][ae]|y?[ae]|s?[ıi]?nd[ae])${SON}`, c.kucuk, c.bas)) {
+    for (const b of bul(`${BAS}(?:saat\\s|(?:bugün|yarın|${GUN}(?:\\sgünü)?)\\s)(?<n>[5-9]|beş|altı|yedi|sekiz|dokuz)(?:'?\\s?(?:y?[dt][ae]|y?[ae]|s?[ıi]?nd[ae])|\\s(?:gibi|civarı))${SON}`, c.kucuk, c.bas)) {
       yield {
         duzey: 'bilgi', bas: b.bas, son: b.son, baslik: 'Sabah mı, akşam mı?',
         neden: 'Cümlede günün hangi yarısı olduğunu söyleyen bir ipucu yok.',

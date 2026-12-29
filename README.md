@@ -6,6 +6,8 @@ Türkçe metinler için **mantık** denetleyici. Yazım denetleyicisi harflere b
 
 Bu cümlelerde yazım yanlışı yok, ama üç pürüz var: 14 Ocak 2027 perşembe, "cuma gece 12" iki ayrı geceye gelebilir, üç neden denip dört tane sayılmış.
 
+![Pürüz bir mesajda dört pürüz bulmuş; "cuma gece 12" ifadesinin iki yorumunu tarihleriyle gösteriyor](gorseller/mesaj.png)
+
 - **Bağımlılığı yok.** Düz JavaScript; kurulum ve derleme gerekmez.
 - **Metin cihazından çıkmaz.** Yapay zekâ servisi kullanmaz, kurallar yerelde çalışır.
 - **Gerekçesini gösterir.** Her uyarı hesabı ya da iki farklı yorumu yazar.
@@ -34,26 +36,71 @@ Bu cümlelerde yazım yanlışı yok, ama üç pürüz var: 14 Ocak 2027 perşem
 | | `olmayan-adim` | Beş adımlık tarifte "7. adım" |
 | | `kalani-yok` | Hiç ayrılmamış şekerin "kalanı" |
 
-## Kullanım
+## Ekran görüntüleri
 
-**Sayfa olarak:** depoyu indir, içinde bir sunucu başlat ve `http://localhost:8000` adresini aç.
+Tarifte unutulan malzemeyi, geç söylenen fırını ve tutmayan süreyi bulur:
+
+![Pürüz bir kek tarifinde dört kopuk adım bulmuş](gorseller/tarif.png)
+
+Telefonda ve koyu temada:
+
+<p>
+  <img src="gorseller/telefon.png" width="320" alt="Telefonda koyu temada metin ve altı çizili pürüzler">
+  <img src="gorseller/telefon-liste.png" width="320" alt="Telefonda koyu temada bulunan pürüzlerin listesi">
+</p>
+
+## Kurulum ve kullanım
+
+[Node.js](https://nodejs.org) 20 ya da üstü ve Git gerekir.
+
+### Bilgisayarında
+
+```bash
+npm install -g git+https://github.com/ustaz34/puruz.git
+```
+
+```bash
+puruz mesaj.txt
+```
+
+Pürüz varsa çıkış kodu 1 olur. `--json`, `--kapat kural1,kural2`, `--bugun 2027-01-05` ve `--kurallar` seçenekleri vardır.
+
+Ekran görüntülerindeki arayüz için depoyu indir, klasöründe aşağıdaki komutu çalıştır ve `http://localhost:8000` adresini aç:
 
 ```bash
 python3 -m http.server
 ```
 
-**Komut satırında** (Node 20 ve üstü):
+### Yapay zekâ araçlarında
+
+Pürüz bir MCP sunucusu olarak çalışır. Yapay zekâ anlam çelişkilerine bakarken takvim ve hesabı Pürüz kesin kurallarla denetler.
+
+Claude Code için:
 
 ```bash
-node bin/puruz.js ornekler/tarif.txt
+claude mcp add puruz -- npx -y github:ustaz34/puruz --mcp
 ```
 
-Pürüz varsa çıkış kodu 1 olur. `--json`, `--kapat kural1,kural2`, `--bugun 2027-01-05` ve `--kurallar` seçenekleri vardır.
+MCP destekleyen diğer uygulamaların ayar dosyası için:
 
-**Kod içinde:**
+```json
+{
+  "mcpServers": {
+    "puruz": { "command": "npx", "args": ["-y", "github:ustaz34/puruz", "--mcp"] }
+  }
+}
+```
+
+Bu kullanımda metni zaten yapay zekâ uygulamana vermiş olursun; Pürüz'ün kendisi yine hiçbir yere veri göndermez.
+
+### Kendi programında
+
+```bash
+npm install git+https://github.com/ustaz34/puruz.git
+```
 
 ```js
-import { denetle, duzelt } from './src/index.js'
+import { denetle, duzelt } from 'puruz'
 
 const metin = '14 Ocak Salı görüşelim.'
 const [bulgu] = denetle(metin, { bugun: new Date(2026, 11, 29) })
@@ -61,9 +108,13 @@ bulgu.baslik          // "14 Ocak salı değil, perşembe"
 duzelt(metin, bulgu)  // "14 Ocak Perşembe görüşelim."
 ```
 
+Başka bir dilde yazıyorsan `puruz --json dosya.txt` çıktısını oku.
+
 ## Sınırları
 
-Pürüz metni anlamaz, bilinen kalıpları tanır. Uyarı çıkmaması metnin doğru olduğunu göstermez. Emin olmadığında susmaya çalışır: yaklaşık 23 bin cümlelik iki açık derlemde ([BOUN](https://github.com/UniversalDependencies/UD_Turkish-BOUN), [Kenet](https://github.com/UniversalDependencies/UD_Turkish-Kenet)) toplam 5 uyarı verir. Bu ölçüm tek tek cümleler içindir; liste ve tarif kuralları yalnız elle yazılmış örneklerle sınandı.
+Pürüz metni anlamaz, bilinen kalıpları tanır. Uyarı çıkmaması metnin doğru olduğunu göstermez. "Ali tek çocuk. Ablası dün geldi." gibi anlamı bilmeyi gerektiren çelişkileri göremez.
+
+Emin olmadığında susmaya çalışır: yaklaşık 23 bin cümlelik iki açık derlemde ([BOUN](https://github.com/UniversalDependencies/UD_Turkish-BOUN), [Kenet](https://github.com/UniversalDependencies/UD_Turkish-Kenet)) toplam 5 uyarı verir. Bu ölçüm tek tek cümleler içindir; liste ve tarif kuralları yalnız elle yazılmış örneklerle sınandı. Günlük metinlerde ne kadarını yakaladığına dair geniş bir ölçüm henüz yok.
 
 Yılı yazılmamış tarihte en yakın geçmiş ve gelecek yıla bakar; eski bir metinde bu yanıltabilir.
 
@@ -81,7 +132,7 @@ npm test
 
 ## In English
 
-Pürüz ("snag") is a logic linter for Turkish prose. It flags internal contradictions (weekday/date mismatches, sums that don't add up, "three reasons" followed by four), phrases two people may read differently ("Friday midnight"), and recipes whose steps don't work in order. Zero dependencies, runs locally, no AI service.
+Pürüz ("snag") is a logic linter for Turkish prose. It flags internal contradictions (weekday/date mismatches, sums that don't add up, "three reasons" followed by four), phrases two people may read differently ("Friday midnight"), and recipes whose steps don't work in order. Zero dependencies, runs locally, no AI service. Works as a CLI, a JavaScript library and an MCP server.
 
 ## Lisans
 

@@ -15,15 +15,35 @@ export function malzemeAdi(satir) {
   return s.trim()
 }
 
+const MALZEME_BASLIGI = /^\s*(?:#+\s*)?(?:gerekli\s)?(?:malzemeler|malzeme listesi|içindekiler)\s*:?\s*$/
+const YAPILIS_BASLIGI = /^\s*(?:#+\s*)?(?:yapılışı|yapılış|hazırlanışı|hazırlanış|yapımı|tarif)\s*:?\s*$/
+
+/** Numarasız tarif: başlık altındaki satırlar malzeme, düz yazıdaki her cümle bir adımdır. */
+function duzTarif({ satirlar, cumleler }) {
+  const m = satirlar.findIndex((s) => MALZEME_BASLIGI.test(s.kucuk))
+  const y = satirlar.findIndex((s, i) => i > m && YAPILIS_BASLIGI.test(s.kucuk))
+  if (m < 0 || y < 0) return null
+  const malzeme = satirlar.slice(m + 1, y).filter((s) => !s.bos && !/:\s*$/.test(s.kucuk))
+  const son = satirlar.findIndex((s, i) => i > y + 1 && s.bos && satirlar[i - 1].bos)
+  const bitis = son < 0 ? Infinity : satirlar[son].bas
+  const adimlar = cumleler.filter((c) => c.bas > satirlar[y].bas && c.bas >= satirlar[y].son && c.bas < bitis).map((c, i) => ({ ...c, numara: i + 1 }))
+  return malzeme.length > 1 && adimlar.length ? { sirali: false, adimlar, malzeme } : null
+}
+
 /** Malzeme listesi ve ardından gelen sıralı adımlar varsa bunları verir. */
-function* talimatlar({ listeler }) {
+function* talimatlar(belge) {
+  const { listeler } = belge
+  let bulundu = false
   for (let i = 0; i < listeler.length; i++) {
     const adimlar = listeler[i]
     if (!adimlar.sirali || adimlar.maddeler.length < 2) continue
+    bulundu = true
     const once = listeler[i - 1]
     const baslik = once?.onceki?.kucuk ?? ''
-    yield { adimlar: adimlar.maddeler, malzeme: once && !once.sirali && /malzeme|içindekiler|gerekli|parçalar|kutudan/.test(baslik) ? once.maddeler : null }
+    yield { sirali: true, adimlar: adimlar.maddeler, malzeme: once && !once.sirali && /malzeme|içindekiler|gerekli|parçalar|kutudan/.test(baslik) ? once.maddeler : null }
   }
+  const duz = bulundu ? null : duzTarif(belge)
+  if (duz) yield duz
 }
 
 const eslesir = (ad, metin) => {
@@ -54,7 +74,8 @@ export function* kullanilmayan(belge) {
 }
 
 export function* gecIsitma(belge) {
-  for (const { adimlar } of talimatlar(belge)) {
+  for (const { sirali, adimlar } of talimatlar(belge)) {
+    if (!sirali) continue
     const pisir = adimlar.findIndex((a) => /fırın/.test(a.kucuk) && /pişir|sür|ver|koy|at/.test(a.kucuk) && !/ısıt/.test(a.kucuk.replace(/önceden\sısıtılmış|ısıtılmış|ısıttığınız/g, '')))
     const isit = adimlar.findIndex((a) => /fırın/.test(a.kucuk) && /ısıtın|ısıtıl?ır|ısıtmaya|ısıt(?=[.,;\s]|$)/.test(a.kucuk))
     if (pisir < 0) continue
@@ -98,7 +119,8 @@ export function* toplamSure(belge) {
 }
 
 export function* olmayanAdim(belge) {
-  for (const { adimlar } of talimatlar(belge)) {
+  for (const { sirali, adimlar } of talimatlar(belge)) {
+    if (!sirali) continue
     for (const a of adimlar) for (const b of bul(`${BAS}(?<n>\\d{1,2})\\.\\sadım[${HARF}]*`, a.kucuk, a.bas)) {
       const n = +b.g.n
       if (adimlar.some((x) => x.numara === n) && n !== a.numara) continue
