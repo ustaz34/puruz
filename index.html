@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pürüz</title>
+<meta name="claude:search" content="Türkçe metinler için mantık denetleyici. Metni yapıştırınca çelişkileri, iki anlama gelen ifadeleri ve tariflerdeki kopuk adımları altını çizerek gösterir, düzeltme önerir. Mavi zemin üzerinde beyaz kâğıt görünümünde bir düzenleyici; yazım denetimi değil, metin için hata ayıklayıcı.">
+<meta name="description" content="Türkçe metinlerdeki çelişkileri, çift anlamları ve kopuk adımları bulur.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&family=Literata:opsz,wght@7..72,400&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="tepe"><p class="ad">Pürüz</p><a href="https://github.com/ustaz34/puruz">Kaynak kodu</a></div>
+    <div class="ust">
+      <h1>Yazım doğru olabilir. Peki söylediğin tutuyor mu?</h1>
+      <div class="ornekler" id="ornekler" role="group" aria-label="Örnek metinler">
+        <button data-o="mesaj">Mesaj</button><button data-o="tarif">Tarif</button><button data-o="rapor">Rapor</button><button data-o="bos">Boş sayfa</button>
+      </div>
+    </div>
+  </header>
+  <div class="masa">
+    <section class="kagit" aria-label="Metin">
+      <div class="yuz">
+        <div id="ayna" aria-hidden="true"></div>
+        <textarea id="metin" spellcheck="false" aria-label="Denetlenecek metin" placeholder="Mesajını, tarifini ya da raporunu buraya yapıştır."></textarea>
+      </div>
+      <div class="alt"><button id="kopya">Metni kopyala</button><button id="geri" hidden>Geri al</button></div>
+    </section>
+    <section class="liste" aria-label="Bulunan pürüzler">
+      <h2 id="sayi" aria-live="polite"></h2>
+      <div id="bulgular"></div>
+    </section>
+  </div>
+  <div class="turler">
+    <div><h3><span class="celiski">Çelişki</span></h3><p>Metnin bir yeri başka bir yerini yalanlıyor: tutmayan toplam, yanlış gün, eksik sayım.</p></div>
+    <div><h3><span class="cift-anlam">Çift anlam</span></h3><p>İki kişi aynı cümleyi farklı anlayabilir. İki yorumu da gerçek tarihiyle görürsün.</p></div>
+    <div><h3><span class="adim">Kopuk adım</span></h3><p>Tarif ya da talimat, sırayla uygulanınca tutmuyor: unutulan malzeme, geç ısınan fırın.</p></div>
+  </div>
+  <p class="not">Denetim tarayıcında yapılır; metnin hiçbir yere gönderilmez. Pürüz çıkmaması metnin hatasız olduğunu göstermez, yalnız bilinen kalıplara bakılır.</p>
+</main>
+<script type="module" src="uygulama.js"></script>
+</body>
+</html>
